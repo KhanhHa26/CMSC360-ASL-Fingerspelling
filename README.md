@@ -8,7 +8,7 @@ Dataset: https://www.kaggle.com/datasets/lexset/synthetic-asl-alphabet
 
 [x] Import the dataset and split (test already exists; split train 80%, val 20%)
 
-[ ] Convert hand images into landmarks using MediaPipe
+[x] Convert hand images into landmarks using MediaPipe
 
 [ ] Implement baseline model
 
@@ -28,6 +28,7 @@ Dataset: https://www.kaggle.com/datasets/lexset/synthetic-asl-alphabet
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install pandas scikit-learn kagglehub
+pip install -q mediapipe huggingface_hub
 ```
 
 2. Download the dataset:
