@@ -3,6 +3,7 @@
 We are developing a web-based app that recognizes ASL alphabet signs from a webcam in real time and turns them into text.
 
 Dataset: https://www.kaggle.com/datasets/lexset/synthetic-asl-alphabet
+Docs: https://docs.google.com/document/d/1BjqQxT82GyZEYbyklbudkmXINOgY76LibY-R3pTs-Ek/edit?tab=t.0#heading=h.rtdlz3w4jpg4
 
 # Status
 
@@ -10,7 +11,7 @@ Dataset: https://www.kaggle.com/datasets/lexset/synthetic-asl-alphabet
 
 [x] Convert hand images into landmarks using MediaPipe
 
-[ ] Implement baseline model
+[x] Implement baseline model (accuracy: 0.0385)
 
 [ ] Implement our chosen model
 
@@ -22,7 +23,7 @@ Dataset: https://www.kaggle.com/datasets/lexset/synthetic-asl-alphabet
 
 # Reproduction
 
-1. Set up the environment
+1. Set up the environment (run once):
 
 ```
 python -m venv .venv
@@ -31,13 +32,19 @@ python -m pip install pandas scikit-learn kagglehub
 pip install -q mediapipe huggingface_hub
 ```
 
-2. Download the dataset:
+2. Download the dataset (run once):
 
 ```
 python download.py
 ```
 
-3. Run the main script:
+3. Process the dataset + run through MediaPipe to generate hand landmarks (run once):
+
+```
+python processing.py
+```
+
+4. Run the main script:
 
 ```
 python main.py
