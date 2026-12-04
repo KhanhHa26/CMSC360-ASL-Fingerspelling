@@ -42,10 +42,9 @@ Docs: https://docs.google.com/document/d/1BjqQxT82GyZEYbyklbudkmXINOgY76LibY-R3p
 1. Set up the environment (run once):
 
 ```
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install pandas scikit-learn kagglehub
-pip install -q mediapipe huggingface_hub
+python3 -r requirements.txt
 ```
 
 2. Download the dataset (run once):
