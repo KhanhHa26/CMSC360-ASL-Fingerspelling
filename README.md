@@ -3,6 +3,7 @@
 We are developing a web-based app that recognizes ASL alphabet signs from a webcam in real time and turns them into text.
 
 Dataset: https://www.kaggle.com/datasets/lexset/synthetic-asl-alphabet
+
 Docs: https://docs.google.com/document/d/1BjqQxT82GyZEYbyklbudkmXINOgY76LibY-R3pTs-Ek/edit?tab=t.0#heading=h.rtdlz3w4jpg4
 
 # Status
@@ -15,11 +16,26 @@ Docs: https://docs.google.com/document/d/1BjqQxT82GyZEYbyklbudkmXINOgY76LibY-R3p
 
 [ ] Implement our chosen model
 
+    [x] Random Forest Classifier
+
+    [] Something else
+
 [ ] Cross-validation to find the best settings
+
+    - Random Forest Classifier:
+
+    ```
+    Baseline accuracy: 0.0385
+    Best settings: {'n_estimators': 205, 'max_depth': 20, 'min_samples_split': 5, 'min_samples_leaf': 1, 'max_features': 8}
+    Validation accuracy: 0.9802
+    Test accuracy: 0.9843
+    ```
 
 [ ] Test and report final performance (Macro F1 + per-letter confusion matrix and two common errors)
 
-[ ] Incorporate webcam to test in real time
+[ ] Compare and constrast ML models
+
+[ ] (Optional)Incorporate webcam to test in real time
 
 # Reproduction
 
