@@ -21,6 +21,19 @@ default_params_MLP = {
         "learning_rate_init":0.001,
     }
 
+search_space_rf = {
+    "n_estimators": list(range(50, 251)),
+    "max_depth": [None, 5, 10, 20],
+    "min_samples_split": [2, 5, 10, 20],
+    "min_samples_leaf": [1, 2, 4, 8],
+    "max_features": ["sqrt", None, 8],
+}
+
+search_space_MLP = {
+    "hidden_layer_sizes": [(64,), (128,), (256,), (128, 64), (256, 128)],
+    "alpha": [0.0001, 0.001, 0.01, 0.1],
+    "learning_rate_init": [0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1],
+}
 #Calculate baseline model, which is the letter with the highest frequency
 #Return the accuracy of the baseline model
 def baseline(train):
@@ -37,7 +50,19 @@ def split_features_labels(train_landmarks, val_landmarks, feature_cols):
 
     return X_train, y_train, X_val, y_val
 
-def training_sweep(X_train, y_train, X_val, y_val, candidates, name):    
+def make_candidates(default_params, search_space, n=20, seed=1):
+    #choose the candidate models
+    rng=np.random.default_rng(seed)
+    candidates = [default_params]
+    for _ in range(n):
+        candidates.append({
+            name: options[int(rng.integers(0, len(options)))]
+            for name, options in search_space.items()
+        })
+    return candidates
+
+def training_sweep(X_train, y_train, X_val, y_val, candidates, name):   
+    #find the model with best performance on validation sets 
     best_accuracy, best_params, best_model = -1, None, None
     for candidate in candidates:
         if(name=="Random Forest"):
@@ -55,6 +80,7 @@ def training_sweep(X_train, y_train, X_val, y_val, candidates, name):
     return best_accuracy, best_params, best_model
 
 def print_result(test_landmarks, feature_cols, best_accuracy, best_params, best_model, name):
+    #report model's result
     print(f"\nResult for {name}:\n" "Best Settings:", best_params, "\nValidation Accuracy", round(best_accuracy, 4))
     X_test = test_landmarks[feature_cols]
     y_test = test_landmarks[TARGET]
@@ -65,34 +91,14 @@ def print_result(test_landmarks, feature_cols, best_accuracy, best_params, best_
 def random_forest(train_landmarks, test_landmarks, val_landmarks, feature_cols):
     #Run sklearn's RandomForestClassifier and find the best settings
     X_train, y_train, X_val, y_val = split_features_labels(train_landmarks, val_landmarks, feature_cols)
-    rng = np.random.default_rng(1)
-    candidates = [default_params_rf]
-
-    for _ in range(20):
-        candidates.append({
-            "n_estimators": int(rng.integers(50, 251)),
-            "max_depth": [None, 5, 10, 20][int(rng.integers(0, 4))],
-            "min_samples_split": [2, 5, 10, 20][int(rng.integers(0, 4))],
-            "min_samples_leaf": [1, 2, 4, 8][int(rng.integers(0, 4))],
-            "max_features": ["sqrt", None, 8][int(rng.integers(0, 3))],
-        })
-        
+    candidates = make_candidates(default_params_rf, search_space_rf)
     best_accuracy, best_params, best_model = training_sweep(X_train, y_train, X_val, y_val, candidates, "Random Forest")
     print_result(test_landmarks, feature_cols, best_accuracy, best_params, best_model, "Random Forest")
 
 def MLP(train_landmarks, test_landmarks, val_landmarks, feature_cols):
     #Run sklearn's MLPClassifier and find the best settings
     X_train, y_train, X_val, y_val = split_features_labels(train_landmarks, val_landmarks, feature_cols)
-    rng = np.random.default_rng(1)
-    candidates = [default_params_MLP]
-
-    for _ in range(20):
-        candidates.append({
-            "hidden_layer_sizes": [(64,),(128,),(256,),(128,64),(256,128)][int(rng.integers(0,5))],
-            "alpha": [0.0001, 0.001, 0.01, 0.1][int(rng.integers(0,4))],
-            "learning_rate_init":[0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1][int(rng.integers(0,9))],
-        })
-    
+    candidates = make_candidates(default_params_MLP, search_space_MLP)
     best_accuracy, best_params, best_model = training_sweep(X_train, y_train, X_val, y_val, candidates, "MLP")
     print_result(test_landmarks, feature_cols, best_accuracy, best_params, best_model, "MLP")
      
@@ -116,6 +122,7 @@ def main():
         for axis in ("x", "y", "z")
     ]  
 
+    #run random forest classifiers and MLP classifiers
     random_forest(train_landmarks, test_landmarks, val_landmarks, feature_cols)
     MLP(train_landmarks, test_landmarks, val_landmarks, feature_cols)
     
