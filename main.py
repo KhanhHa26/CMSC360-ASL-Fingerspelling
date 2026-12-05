@@ -7,12 +7,95 @@ from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import make_pipeline
 
+default_params_rf = {
+        "n_estimators": 100,
+        "max_depth": None,
+        "min_samples_split": 2,
+        "min_samples_leaf": 1,
+        "max_features": "sqrt",
+    }
+
+default_params_MLP = {
+        "hidden_layer_sizes":(100,),
+        "alpha":0.0001, 
+        "learning_rate_init":0.001,
+    }
+
 #Calculate baseline model, which is the letter with the highest frequency
 #Return the accuracy of the baseline model
 def baseline(train):
     _, count = np.unique(train, return_counts=True) #Letter -> frequency
     print("Baseline accuracy:", round(count.max() / count.sum(), 4)) #Baseline accuracy
     return round(count.max() / count.sum(), 4)
+
+def split_features_labels(train_landmarks, val_landmarks, feature_cols):
+    X_train = train_landmarks[feature_cols]
+    y_train = train_landmarks[TARGET]
+        
+    X_val = val_landmarks[feature_cols]
+    y_val = val_landmarks[TARGET]
+
+    return X_train, y_train, X_val, y_val
+
+def training_sweep(X_train, y_train, X_val, y_val, candidates, name):    
+    best_accuracy, best_params, best_model = -1, None, None
+    for candidate in candidates:
+        if(name=="Random Forest"):
+            model = RandomForestClassifier(**candidate, random_state=42)
+            model.fit(X_train, y_train)
+        if(name=="MLP"):
+            model = make_pipeline(StandardScaler(), MLPClassifier(**candidate, max_iter=2000, random_state=42))
+            model.fit(X_train, y_train)
+        
+        y_val_pred = model.predict(X_val)
+        val_accuracy = accuracy_score(y_val, y_val_pred)        
+        if val_accuracy > best_accuracy:
+            best_accuracy, best_params, best_model = val_accuracy, candidate, model
+
+    return best_accuracy, best_params, best_model
+
+def print_result(test_landmarks, feature_cols, best_accuracy, best_params, best_model, name):
+    print(f"\nResult for {name}:\n" "Best Settings:", best_params, "\nValidation Accuracy", round(best_accuracy, 4))
+    X_test = test_landmarks[feature_cols]
+    y_test = test_landmarks[TARGET]
+    y_test_pred = best_model.predict(X_test)
+    test_accuracy = accuracy_score(y_test, y_test_pred)     
+    print("Test accuracy:", round(test_accuracy, 4))  
+
+def random_forest(train_landmarks, test_landmarks, val_landmarks, feature_cols):
+    #Run sklearn's RandomForestClassifier and find the best settings
+    X_train, y_train, X_val, y_val = split_features_labels(train_landmarks, val_landmarks, feature_cols)
+    rng = np.random.default_rng(1)
+    candidates = [default_params_rf]
+
+    for _ in range(20):
+        candidates.append({
+            "n_estimators": int(rng.integers(50, 251)),
+            "max_depth": [None, 5, 10, 20][int(rng.integers(0, 4))],
+            "min_samples_split": [2, 5, 10, 20][int(rng.integers(0, 4))],
+            "min_samples_leaf": [1, 2, 4, 8][int(rng.integers(0, 4))],
+            "max_features": ["sqrt", None, 8][int(rng.integers(0, 3))],
+        })
+        
+    best_accuracy, best_params, best_model = training_sweep(X_train, y_train, X_val, y_val, candidates, "Random Forest")
+    print_result(test_landmarks, feature_cols, best_accuracy, best_params, best_model, "Random Forest")
+
+def MLP(train_landmarks, test_landmarks, val_landmarks, feature_cols):
+    #Run sklearn's MLPClassifier and find the best settings
+    X_train, y_train, X_val, y_val = split_features_labels(train_landmarks, val_landmarks, feature_cols)
+    rng = np.random.default_rng(1)
+    candidates = [default_params_MLP]
+
+    for _ in range(20):
+        candidates.append({
+            "hidden_layer_sizes": [(64,),(128,),(256,),(128,64),(256,128)][int(rng.integers(0,5))],
+            "alpha": [0.0001, 0.001, 0.01, 0.1][int(rng.integers(0,4))],
+            "learning_rate_init":[0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1][int(rng.integers(0,9))],
+        })
+    
+    best_accuracy, best_params, best_model = training_sweep(X_train, y_train, X_val, y_val, candidates, "MLP")
+    print_result(test_landmarks, feature_cols, best_accuracy, best_params, best_model, "MLP")
+     
 
 def main():
     train_ds, val_ds, test_ds = get_datasets()
@@ -31,81 +114,10 @@ def main():
         f"{axis}{i}"
         for i in range(21)
         for axis in ("x", "y", "z")
-    ]
+    ]  
 
-    #Run sklearn's RandomForestClassifier and find the best settings
-    X_train = train_landmarks[feature_cols]
-    y_train = train_landmarks[TARGET]
-
-    X_val = val_landmarks[feature_cols]
-    y_val = val_landmarks[TARGET]
-
-    rng = np.random.default_rng(1)
-    default_params = {
-        "n_estimators": 100,
-        "max_depth": None,
-        "min_samples_split": 2,
-        "min_samples_leaf": 1,
-        "max_features": "sqrt",
-    }
-    candidates = [default_params]
-    for _ in range(20):
-        candidates.append({
-            "n_estimators": int(rng.integers(50, 251)),
-            "max_depth": [None, 5, 10, 20][int(rng.integers(0, 4))],
-            "min_samples_split": [2, 5, 10, 20][int(rng.integers(0, 4))],
-            "min_samples_leaf": [1, 2, 4, 8][int(rng.integers(0, 4))],
-            "max_features": ["sqrt", None, 8][int(rng.integers(0, 3))],
-        })
-
-    best_accuracy, best_params, best_model = -1, None, None
-    for candidate in candidates:
-        clf = RandomForestClassifier(**candidate, random_state=42)
-        clf.fit(X_train, y_train)
-
-        y_val_pred = clf.predict(X_val)
-        val_accuracy = accuracy_score(y_val, y_val_pred)        
-        if val_accuracy > best_accuracy:
-            best_accuracy, best_params, best_model = val_accuracy, candidate, clf
-
-    print("Best settings:", best_params, "\nValidation accuracy:", round(best_accuracy, 4))    
-
-    X_test = test_landmarks[feature_cols]
-    y_test = test_landmarks[TARGET]
-    y_test_pred = best_model.predict(X_test)
-    test_accuracy = accuracy_score(y_test, y_test_pred)     
-    print("Test accuracy:", round(test_accuracy, 4))   
-
-    #Run sklearn's MLPClassifier and find the best settings
-    default_params_MLP = {
-        "hidden_layer_sizes":(100,),
-        "alpha":0.0001, 
-        "learning_rate_init":0.001,
-    }
-    candidates_MLP = [default_params_MLP]
-    for _ in range(20):
-        candidates_MLP.append({
-            "hidden_layer_sizes": [(64,),(128,),(256,),(128,64),(256,128)][int(rng.integers(0,5))],
-            "alpha": [0.0001, 0.001, 0.01, 0.1][int(rng.integers(0,4))],
-            "learning_rate_init":[0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1][int(rng.integers(0,9))],
-        })
-
-    best_mlp_accuracy, best_mlp_params, best_mlp_model = -1, None, None
-    for candidate in candidates_MLP:
-        mlp = make_pipeline(StandardScaler(), MLPClassifier(**candidate, max_iter=2000, random_state=42))
-        mlp.fit(X_train, y_train)
-
-        y_val_pred = mlp.predict(X_val)
-        val_accuracy = accuracy_score(y_val, y_val_pred)
-        if val_accuracy > best_mlp_accuracy:
-            best_mlp_accuracy, best_mlp_params, best_mlp_model = val_accuracy, candidate, mlp
-
-    print("Result for MLP\n" "Best MLP Settings:", best_mlp_params, "Validation Accuracy", round(best_mlp_accuracy, 4))
-    X_test = test_landmarks[feature_cols]
-    y_test = test_landmarks[TARGET]
-    y_test_pred = best_mlp_model.predict(X_test)
-    test_accuracy = accuracy_score(y_test, y_test_pred)     
-    print("MLP Test accuracy:", round(test_accuracy, 4))   
+    random_forest(train_landmarks, test_landmarks, val_landmarks, feature_cols)
+    MLP(train_landmarks, test_landmarks, val_landmarks, feature_cols)
     
 if __name__ == "__main__":
     main()
