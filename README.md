@@ -18,24 +18,27 @@ Docs: https://docs.google.com/document/d/1BjqQxT82GyZEYbyklbudkmXINOgY76LibY-R3p
 
     [x] Random Forest Classifier
 
-    [] Something else
+    [x] MLP
 
-[ ] Cross-validation to find the best settings
-
-    - Random Forest Classifier:
+[x] Cross-validation to find the best settings
 
     ```
-    Baseline accuracy: 0.0385
-    Best settings: {'n_estimators': 205, 'max_depth': 20, 'min_samples_split': 5, 'min_samples_leaf': 1, 'max_features': 8}
-    Validation accuracy: 0.9802
+    Result for Random Forest:
+    Best Settings: {'n_estimators': 205, 'max_depth': 20, 'min_samples_split': 5, 'min_samples_leaf': 1, 'max_features': 8}
+    Validation Accuracy 0.9802
     Test accuracy: 0.9843
+
+    Result for MLP:
+    Best Settings: {'hidden_layer_sizes': (256, 128), 'alpha': 0.1, 'learning_rate_init': 0.001}
+    Validation Accuracy 0.9868
+    Test accuracy: 0.9821
     ```
 
 [ ] Test and report final performance (Macro F1 + per-letter confusion matrix and two common errors)
 
 [ ] Compare and constrast ML models
 
-[ ] (Optional)Incorporate webcam to test in real time
+[ ] (Optional) Incorporate webcam to test in real time
 
 # Reproduction
 
