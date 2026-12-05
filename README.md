@@ -56,7 +56,7 @@ python download.py
 3. Process the dataset + run through MediaPipe to generate hand landmarks (run once):
 
 ```
-python processing.py
+python preprocessing.py
 ```
 
 4. Run the main script:
