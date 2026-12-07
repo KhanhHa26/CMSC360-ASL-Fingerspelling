@@ -42,9 +42,3 @@ async def predict(request: Request):
     letter = model.predict(X)[0]
     confidence = model.predict_proba(X).max()
     return {"letter": str(letter), "confidence": round(float(confidence), 3)}
-
-
-if __name__ == "__main__":
-    import uvicorn
-
-    uvicorn.run(app, host="0.0.0.0", port=7860)

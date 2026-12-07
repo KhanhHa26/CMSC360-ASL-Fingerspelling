@@ -4,7 +4,9 @@ We are developing a web-based app that recognizes ASL alphabet signs from a webc
 
 Dataset: https://www.kaggle.com/datasets/lexset/synthetic-asl-alphabet
 
-Docs: https://docs.google.com/document/d/1BjqQxT82GyZEYbyklbudkmXINOgY76LibY-R3pTs-Ek/edit?tab=t.0#heading=h.rtdlz3w4jpg4
+Docs: https://docs.google.com/document/d/1BjqQxT82GyZEYbyklbudkmXINOgY76LibY-R3pTs-Ek/edit?tab=t.0#heading=h.rtdlz3w4pg4
+
+Live demo: [https://cs360-asl.fly.dev](https://cs360-asl.fly.dev)
 
 # Status
 
