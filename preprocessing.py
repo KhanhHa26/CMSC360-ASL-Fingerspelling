@@ -1,7 +1,6 @@
 from pathlib import Path
 import pandas as pd
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score, f1_score
 import cv2
 
 import mediapipe as mp
@@ -154,15 +153,15 @@ def main():
 
     # Dataset too big, run through MediaPipe gonna take forever...
     # So cut down to 1000/500/500
-    train_ds, _ = train_test_split(
-        train_ds, train_size=1000, stratify=train_ds[TARGET], random_state=1
-    )
-    val_ds, _ = train_test_split(
-        val_ds, train_size=500, stratify=val_ds[TARGET], random_state=1
-    )
-    test_ds, _ = train_test_split(
-        test_ds, train_size=500, stratify=test_ds[TARGET], random_state=1
-    )
+    # train_ds, _ = train_test_split(
+    #     train_ds, train_size=1000, stratify=train_ds[TARGET], random_state=1
+    # )
+    # val_ds, _ = train_test_split(
+    #     val_ds, train_size=500, stratify=val_ds[TARGET], random_state=1
+    # )
+    # test_ds, _ = train_test_split(
+    #     test_ds, train_size=500, stratify=test_ds[TARGET], random_state=1
+    # )
     print("Cut down lengths:", len(train_ds), len(val_ds), len(test_ds))
 
     generate_landmarks_csv(train_ds, val_ds, test_ds)
