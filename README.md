@@ -14,7 +14,7 @@ Docs: https://docs.google.com/document/d/1BjqQxT82GyZEYbyklbudkmXINOgY76LibY-R3p
 
 [x] Implement baseline model (accuracy: 0.0385)
 
-[ ] Implement our chosen model
+[x] Implement our chosen model
 
     [x] Random Forest Classifier
 
@@ -36,7 +36,7 @@ Docs: https://docs.google.com/document/d/1BjqQxT82GyZEYbyklbudkmXINOgY76LibY-R3p
 
 [ ] Test and report final performance (Macro F1 + per-letter confusion matrix and two common errors)
 
-[ ] Compare and constrast ML models
+[ ] Compare and contrast ML models
 
 [ ] (Optional) Incorporate webcam to test in real time
 
@@ -44,7 +44,7 @@ Docs: https://docs.google.com/document/d/1BjqQxT82GyZEYbyklbudkmXINOgY76LibY-R3p
 
 1. Set up the environment (run once):
 
-```
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -r requirements.txt
@@ -52,18 +52,18 @@ python3 -r requirements.txt
 
 2. Download the dataset (run once):
 
-```
-python download.py
+```bash
+python3 download.py
 ```
 
 3. Process the dataset + run through MediaPipe to generate hand landmarks (run once):
 
-```
-python preprocessing.py
+```bash
+python3 preprocessing.py
 ```
 
 4. Run the main script:
 
-```
-python main.py
+```bash
+python3 main.py
 ```
