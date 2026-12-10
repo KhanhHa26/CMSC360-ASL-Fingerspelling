@@ -22,7 +22,7 @@ Live demo: [https://cs360-asl.fly.dev](https://cs360-asl.fly.dev)
 
     [x] MLP
 
-    [x]CNN (fine-tuned ResNet18)
+    [x] CNN (fine-tuned ResNet18)
 
 [x] Cross-validation to find the best settings
 
@@ -41,6 +41,14 @@ Live demo: [https://cs360-asl.fly.dev](https://cs360-asl.fly.dev)
 | Random Forest | normalized | 0.8808 | 0.9680 | 0.8138 |
 | MLP | normalized | 0.8885 | 0.9794 | 0.8235 |
 | CNN (ResNet18) | image | 0.9996 | — | 0.9950 |
+
+**Test Set Option:**
+**Original**:use directly the 2600 test images from the original dataset.
+**Moved test set:** each of the 2600 test images is randomly rescaled (0.6–1.4×) and shifted (up to 25% of the width/height) with a fixed seed. All three models are evaluated on exactly the same moved images.
+
+**Metrics:**
+- *Classification accuracy* only counts images where MediaPipe detects a hand.
+- *End-to-end accuracy* counts images with no detected hand as wrong, so it is comparable to the CNN, which predicts every image.
 
 # Reproduction
 
@@ -65,19 +73,20 @@ python3 download.py
 python3 preprocessing.py
 ```
 
-4. Randomly moved the test set + run through MediaPipe to generate hand landmarks (run once):
+4. Randomly move the test set + run through MediaPipe to generate hand landmarks (run once):
 ```bash
 python3 make_moved_test.py
 ```
 
-6. Run the main script(random forest and MLP):
+5. Run the main script(random forest and MLP):
 
 ```bash
 python3 main.py
 ```
 
-7. Run the CNN:
+6. Run the CNN:
 
 ```bash
+# When running cnn.py for the first time, cnn.pt isn't in the repo yet, so need to set TRAIN to be True, or error will be araised when the script tries to load the model
 python3 cnn.py
 ```
