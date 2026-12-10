@@ -2,3 +2,4 @@ data/
 .venv/
 __pycache__/
 landmarks.csv
+cnn.pt
