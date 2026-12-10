@@ -8,3 +8,4 @@ kagglehub
 fastapi
 uvicorn
 joblib
+pyspellchecker
