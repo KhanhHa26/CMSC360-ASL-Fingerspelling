@@ -11,18 +11,10 @@ from spellchecker import SpellChecker
 from pydantic import BaseModel
 
 spell = SpellChecker()
+app = FastAPI()
 
 class WordRequest(BaseModel):
     word: str
-'''
-- Above a certain threshold across several frames, record a letter and print to the user. 
-- After 2 seconds, capture the next letter. 
-- Add all the accepted letter into a text buffer.
-- When the user clicks "Space" button, accept it as a SPACE. 
-- On "Space", check each word against a dictionary showed the recommended word if it's not a valid one. 
-- When the user clicks "Submit", just show the whole sentene or word to the user. 
-'''
-app = FastAPI()
 
 # load saved model
 saved = joblib.load("model.joblib")
