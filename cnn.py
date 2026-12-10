@@ -7,7 +7,8 @@ from torch.utils.data import Dataset, DataLoader
 from torchvision import models, transforms
 from PIL import Image
 from sklearn.metrics import accuracy_score, f1_score, confusion_matrix
-from preprocessing import get_datasets, TARGET
+from preprocessing import get_datasets, TARGET, build_table
+from pathlib import Path
 
 DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
 IMAGE_SIZE = 224
@@ -33,14 +34,6 @@ train_transform = transforms.Compose([
     transforms.RandomAffine(degrees=15, scale=(0.8, 1.2), translate=(0.2,0.2)),
     transforms.RandomHorizontalFlip(),
     transforms.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.3),
-    transforms.ToTensor(),
-    transforms.Normalize(MEAN, STD)
-])
-
-# transformations for testing the model's ability to capture movement
-move_transform = transforms.Compose([
-    transforms.Resize((IMAGE_SIZE, IMAGE_SIZE)),
-    transforms.RandomAffine(degrees=0, scale=(0.6, 1.4), translate=(0.25, 0.25)),
     transforms.ToTensor(),
     transforms.Normalize(MEAN, STD)
 ])
@@ -133,6 +126,7 @@ def print_errors(y_true, y_pred):
 
 def main():
     train_ds, val_ds, test_ds = get_datasets()
+    move_ds = build_table(Path("data/Test_Moved"))
     letters = sorted(train_ds[TARGET].unique())
 
     # demo_train = train_ds[:64]
@@ -142,7 +136,7 @@ def main():
     train_loader = DataLoader(ASLImages(train_ds, letters, train_transform), batch_size = BATCH_SIZE, shuffle=True, num_workers=4, persistent_workers=True)
     val_loader = DataLoader(ASLImages(val_ds, letters, eval_transform), batch_size = BATCH_SIZE, shuffle=False, num_workers=4, persistent_workers=True)
     test_loader = DataLoader(ASLImages(test_ds, letters, eval_transform), batch_size = BATCH_SIZE, shuffle=False, num_workers=4, persistent_workers=True)
-    moved_test_loader = DataLoader(ASLImages(test_ds, letters, move_transform), batch_size=BATCH_SIZE, shuffle=False, num_workers=4, persistent_workers=True, generator=torch.Generator().manual_seed(1))
+    moved_test_loader = DataLoader(ASLImages(move_ds, letters, eval_transform), batch_size=BATCH_SIZE, shuffle=False, num_workers=4, persistent_workers=True)
 
     model = build_model(len(letters))
     if TRAIN: 
