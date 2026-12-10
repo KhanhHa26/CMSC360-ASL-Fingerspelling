@@ -1,60 +1,204 @@
-<!DOCTYPE html>
+<!doctype html>
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
   <head>
     <title>ASL Fingerspelling Demo</title>
     <style>
-     body { font-family: sans-serif; text-align: center; }
-     video { width: 480px; height: 480px; object-fit: cover; transform: scaleX(-1); }
-     #letter { font-size: 96px; font-weight: bold; height: 110px; }
+      body {
+        font-family: sans-serif;
+        text-align: center;
+      }
+      video {
+        width: 480px;
+        height: 480px;
+        object-fit: cover;
+        transform: scaleX(-1);
+      }
+      #letter {
+        font-size: 96px;
+        font-weight: bold;
+        height: 110px;
+      }
+
+      button {
+        padding: 10px;
+        font-size: large;
+      }
     </style>
   </head>
   <body>
     <video id="video" autoplay playsinline></video>
     <div id="letter">-</div>
     <div id="confidence"></div>
+    <div>
+      <textarea id="textBuffer" rows="2" cols="40" readonly></textarea>
+    </div>
+    <button id="spaceButton">Space</button>
+    <button id="backspaceButton">Backspace</button>
+    <button id="submitButton">Submit</button>
+    <div id="wordFeedback"></div>
+    <div id="submittedText"></div>
 
     <script>
-     const video = document.getElementById("video");
-     const letterBox = document.getElementById("letter");
-     const confidenceBox = document.getElementById("confidence");
-     const canvas = document.createElement("canvas");
+      const textBuffer = document.getElementById("textBuffer");
+      const wordFeedback = document.getElementById("wordFeedback");
+      const submittedText = document.getElementById("submittedText");
 
-     async function start() {
-       video.srcObject = await navigator.mediaDevices.getUserMedia({ video: true });
-       await video.play();
-       // make a square crop
-       const size = Math.min(video.videoWidth, video.videoHeight);
-       canvas.width = size;
-       canvas.height = size;
-       loop();
-     }
+      let isPredicting = true;
 
-     async function loop() {
-       // copy frame to canvas and turn into image
-       const x = (video.videoWidth - canvas.width) / 2;
-       const y = (video.videoHeight - canvas.height) / 2;
-       canvas.getContext("2d").drawImage(video, x, y, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
-       const jpeg = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.8));
+      const CONFIDENCE_THRESHOLD = 0.8; // letter confidence need to be higher than this
+      const STABLE_FRAMES_REQUIRED = 5; // number of frames to check for a captured letter
+      const RELEASE_FRAMES_REQUIRED = 3; //
 
-       try {
-         const response = await fetch("/predict", { method: "POST", body: jpeg });
-         const result = await response.json();
-         if (result.letter) {
-           letterBox.textContent = result.letter;
-           confidenceBox.textContent = `confidence ${result.confidence}`;
-         } else {
-           letterBox.textContent = "-";
-           confidenceBox.textContent = "no hand found";
-         }
-       } catch (error) {
-         confidenceBox.textContent = "server issue";
-       }
+      let candidateLetter = null; // stores the letter currently being tracked
+      let candidateFrames = 0; // count how many consecutive frames in a row the model predicts the same letter
+      let lastAcceptedAt = 0; // to help tracking the two-second period before moving onto the next letter
+      let releaseFrames = 0; // count consecutive frames that don't meet the confidence threshold
 
-       // only send next frame after getting answer for this one
-       setTimeout(loop, 100);
-     }
+      const video = document.getElementById("video");
+      const letterBox = document.getElementById("letter");
+      const confidenceBox = document.getElementById("confidence");
+      const canvas = document.createElement("canvas");
 
-     start();
+      async function start() {
+        video.srcObject = await navigator.mediaDevices.getUserMedia({
+          video: true,
+        });
+        await video.play();
+        // make a square crop
+        const size = Math.min(video.videoWidth, video.videoHeight);
+        canvas.width = size;
+        canvas.height = size;
+        loop();
+      }
+
+      async function loop() {
+        if (!isPredicting) return;
+
+        // copy frame to canvas and turn into image
+        const x = (video.videoWidth - canvas.width) / 2;
+        const y = (video.videoHeight - canvas.height) / 2;
+        canvas
+          .getContext("2d")
+          .drawImage(
+            video,
+            x,
+            y,
+            canvas.width,
+            canvas.height,
+            0,
+            0,
+            canvas.width,
+            canvas.height,
+          );
+        const jpeg = await new Promise((resolve) =>
+          canvas.toBlob(resolve, "image/jpeg", 0.8),
+        );
+
+        try {
+          const response = await fetch("/predict", {
+            method: "POST",
+            body: jpeg,
+          });
+          const result = await response.json();
+          if (result.letter) {
+            letterBox.textContent = result.letter;
+            confidenceBox.textContent = `confidence ${result.confidence}`;
+          } else {
+            letterBox.textContent = "-";
+            confidenceBox.textContent = "no hand found";
+          }
+
+          // If the letter confidence exceeds the required threshold
+          if (result.letter && result.confidence >= CONFIDENCE_THRESHOLD) {
+            const letter = result.letter;
+            releaseFrames = 0;
+
+            // Increment candidateFrames for consecutive prediction
+            // Reset candidateFrames if model predicts a diffferent letter
+            if (letter === candidateLetter) {
+              candidateFrames++;
+            } else {
+              candidateLetter = letter;
+              candidateFrames = 1;
+            }
+
+            const cooldownFinished = Date.now() - lastAcceptedAt >= 2000;
+
+            // Conditions for adding letter: consecutive frames >= 5, pass 2 seconds, and this letter hasn't been added
+            if (candidateFrames >= STABLE_FRAMES_REQUIRED && cooldownFinished) {
+              textBuffer.value += letter;
+              lastAcceptedAt = Date.now();
+            }
+
+            // When a confident letter wasn't detected
+          } else {
+            releaseFrames++;
+            candidateFrames = 0;
+
+            // Move onto detecting a new letter when it's passed 3 times without confidence
+            if (releaseFrames >= RELEASE_FRAMES_REQUIRED) {
+              candidateLetter = null;
+            }
+          }
+        } catch (error) {
+          confidenceBox.textContent = "server issue";
+        }
+
+        // only send next frame after getting answer for this one
+        setTimeout(loop, 100);
+      }
+
+      start();
+
+      // add event listeners to two buttons
+      document.getElementById("submitButton").addEventListener("click", () => {
+        isPredicting = false;
+        submittedText.textContent = textBuffer.value.trim();
+      });
+
+      document
+        .getElementById("backspaceButton")
+        .addEventListener("click", () => {
+          textBuffer.value = textBuffer.value.slice(0, -1);
+        });
+
+      document
+        .getElementById("spaceButton")
+        .addEventListener("click", async () => {
+          const currentWord = textBuffer.value.trim().split(/\s+/).pop();
+
+          if (!currentWord) return;
+
+          try {
+            const response = await fetch("/check-word", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ word: currentWord }),
+            });
+
+            if (!response.ok) {
+              throw new Error(`Word check failed: ${response.status}`);
+            }
+            const result = await response.json();
+            if (!isPredicting) return;
+
+            if (result.valid) {
+              wordFeedback.textContent = `"${currentWord}"`;
+            } else if (result.suggestion) {
+              wordFeedback.textContent = `"Suggested spelling: ${result.suggestion}"`;
+            } else {
+              wordFeedback.textContent = `Didn't find "${currentWord}" and no suggestion is available.`;
+            }
+
+            textBuffer.value = textBuffer.value.trimEnd() + " ";
+          } catch (error) {
+            wordFeedback.textContent =
+              "Could not check the word. Please try again.";
+            console.error(error);
+          }
+        });
     </script>
   </body>
 </html>

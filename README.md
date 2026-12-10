@@ -1,4 +1,4 @@
-# CMSC360-ASL-Fingerspelling
+# ASL Fingerspelling Recognition
 
 We are developing a web-based app that recognizes ASL alphabet signs from a webcam in real time and turns them into text.
 
@@ -32,15 +32,17 @@ Live demo: [https://cs360-asl.fly.dev](https://cs360-asl.fly.dev)
 
 [x] (Optional) Incorporate webcam to test in real time
 
+[x] (Extension) Implement word spelling
+
 # Result
 
-| Model | Features | Original (end-to-end) | Moved (classification) | Moved (end-to-end) |
-|---|---|---|---|---|
-| Random Forest | raw | 0.8892 | 0.2466 | 0.2073 |
-| MLP | raw | 0.8919 | 0.3298 | 0.2773 |
-| Random Forest | normalized | 0.8808 | 0.9680 | 0.8138 |
-| MLP | normalized | 0.8885 | 0.9794 | 0.8235 |
-| CNN (ResNet18) | image | 0.9996 | — | 0.9950 |
+| Model          | Features   | Original (end-to-end) | Moved (classification) | Moved (end-to-end) |
+| -------------- | ---------- | --------------------- | ---------------------- | ------------------ |
+| Random Forest  | raw        | 0.8892                | 0.2466                 | 0.2073             |
+| MLP            | raw        | 0.8919                | 0.3298                 | 0.2773             |
+| Random Forest  | normalized | 0.8808                | 0.9680                 | 0.8138             |
+| MLP            | normalized | 0.8885                | 0.9794                 | 0.8235             |
+| CNN (ResNet18) | image      | 0.9996                | —                      | 0.9950             |
 
 **Test Set Option:**
 - **Original**:use directly the 2600 test images from the original dataset.
@@ -74,6 +76,7 @@ python3 preprocessing.py
 ```
 
 4. Randomly move the test set + run through MediaPipe to generate hand landmarks (run once):
+
 ```bash
 python3 make_moved_test.py
 ```
