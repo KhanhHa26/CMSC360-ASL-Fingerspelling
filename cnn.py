@@ -1,14 +1,14 @@
 import time
-import numpy as np
-import pandas as pd
 import torch
 from torch import nn
 from torch.utils.data import Dataset, DataLoader
 from torchvision import models, transforms
 from PIL import Image
-from sklearn.metrics import accuracy_score, f1_score, confusion_matrix
+from sklearn.metrics import accuracy_score
 from preprocessing import get_datasets, TARGET, build_table
 from pathlib import Path
+from report import print_test_result
+import pandas as pd
 
 DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
 IMAGE_SIZE = 224
@@ -100,38 +100,17 @@ def train(model, train_loader, val_loader):
         accuracy = accuracy_score(y_true, y_pred)
 
         duration = time.time() - start
-        print(f"Epoch{i}: validation accuracy: {accuracy}, time cost:{duration:.0f}s\n")
+        print(f"Epoch {i}: Validation Accuracy: {accuracy:.4f}, Time Cost: {duration:.0f}s")
         if accuracy > best_accuracy:
             best_accuracy = accuracy
             torch.save(model.state_dict(), "cnn.pt")
 
     return best_accuracy
 
-# confusion matrix + top 2 errors, same as print_result in main.py
-def print_errors(y_true, y_pred):
-    labels = sorted(set(y_true))
-    cm = confusion_matrix(y_true, y_pred, labels=labels)
-    print(pd.DataFrame(cm, index=labels, columns=labels).to_string())
-    errors = cm.copy()
-    np.fill_diagonal(errors, 0)
-    error_list = []
-    for i in range(len(labels)):
-        for j in range(len(labels)):
-            if errors[i, j]:
-                error_list.append((errors[i, j], labels[i], labels[j]))
-    # top 2 errors
-    top_errors = sorted(error_list, reverse=True)[:2]
-    for count, true, pred in top_errors:
-        print(f"  {true} predicted as {pred}: {count} times")
-
 def main():
     train_ds, val_ds, test_ds = get_datasets()
     move_ds = build_table(Path("data/Test_Moved"))
     letters = sorted(train_ds[TARGET].unique())
-
-    # demo_train = train_ds[:64]
-    # demo_val = val_ds[:16]
-    # demo_test = test_ds[:16]
 
     train_loader = DataLoader(ASLImages(train_ds, letters, train_transform), batch_size = BATCH_SIZE, shuffle=True, num_workers=4, persistent_workers=True)
     val_loader = DataLoader(ASLImages(val_ds, letters, eval_transform), batch_size = BATCH_SIZE, shuffle=False, num_workers=4, persistent_workers=True)
@@ -141,28 +120,29 @@ def main():
     model = build_model(len(letters))
     if TRAIN: 
         best_accuracy = train(model, train_loader, val_loader)
-        print(f"The best validation accuracy during the whole training is {best_accuracy}")
+        print(f"\nThe best validation accuracy during the whole training is {best_accuracy:.4f}")
+
+    summary = []
 
     #test on unchanged test set
     model.load_state_dict(torch.load("cnn.pt"))
+
+    print("\n==== CNN (ResNet18) ====")
+    print("-- Original test set --")
     y_true, y_pred = predict(model, test_loader)
-    accuracy = accuracy_score(y_true, y_pred)
-    macro_F1 = f1_score(y_true, y_pred, average="macro")
-
-    print(f"The choosen finetuned model's performance on test set:\n accuracy: {accuracy:.4f}, Macro F1: {macro_F1:.4f}\n")
-
-    # convert 0-25 back to letters so the output reads "N predicted as T"
-    print_errors([letters[i] for i in y_true], [letters[i] for i in y_pred])
+    accuracy = print_test_result([letters[i] for i in y_true], [letters[i] for i in y_pred])
+    summary.append({"Model": "CNN (ResNet18)", "Features": "image", "Test Set": "original", 
+                    "Detection Rate": None, "Classification Accuracy": None, "End to End Accuracy": accuracy})
 
     #test on moved test set
+    print("\n-- Moved test set --")
     y_true, y_pred = predict(model, moved_test_loader)
-    accuracy = accuracy_score(y_true, y_pred)
-    macro_F1 = f1_score(y_true, y_pred, average="macro")
-    
-    print(f"The choosen finetuned model's performance on randomly moved test set:\n accuracy: {accuracy:.4f}, Macro F1: {macro_F1:.4f}\n")
-    
-    # convert 0-25 back to letters so the output reads "N predicted as T"
-    print_errors([letters[i] for i in y_true], [letters[i] for i in y_pred])
+    accuracy = print_test_result([letters[i] for i in y_true], [letters[i] for i in y_pred])
+    summary.append({"Model": "CNN (ResNet18)", "Features": "image", "Test Set": "moved", 
+                        "Detection Rate": None, "Classification Accuracy": None, "End to End Accuracy": accuracy})
+
+    print("\n==== Summary ====")
+    print(pd.DataFrame(summary).to_string(index=False, float_format="%.4f"))
 
 if __name__ == "__main__":
     main()
