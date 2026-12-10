@@ -14,6 +14,7 @@ IMAGE_SIZE = 224
 BATCH_SIZE = 32
 EPOCHS = 10
 LEARNING_RATE = 0.0001 #fine-tuning model doesn't requires much 
+TRAIN = False # whether we train the model again or just see the result
 
 # deafult weight from pre-trained ResNet18
 weights = models.ResNet18_Weights.DEFAULT
@@ -32,6 +33,14 @@ train_transform = transforms.Compose([
     transforms.RandomAffine(degrees=15, scale=(0.8, 1.2), translate=(0.2,0.2)),
     transforms.RandomHorizontalFlip(),
     transforms.ColorJitter(brightness=0.3, contrast=0.3, saturation=0.3),
+    transforms.ToTensor(),
+    transforms.Normalize(MEAN, STD)
+])
+
+# transformations for testing the model's ability to capture movement
+move_transform = transforms.Compose([
+    transforms.Resize((IMAGE_SIZE, IMAGE_SIZE)),
+    transforms.RandomAffine(degrees=0, scale=(0.6, 1.4), translate=(0.25, 0.25)),
     transforms.ToTensor(),
     transforms.Normalize(MEAN, STD)
 ])
@@ -133,10 +142,14 @@ def main():
     train_loader = DataLoader(ASLImages(train_ds, letters, train_transform), batch_size = BATCH_SIZE, shuffle=True, num_workers=4, persistent_workers=True)
     val_loader = DataLoader(ASLImages(val_ds, letters, eval_transform), batch_size = BATCH_SIZE, shuffle=False, num_workers=4, persistent_workers=True)
     test_loader = DataLoader(ASLImages(test_ds, letters, eval_transform), batch_size = BATCH_SIZE, shuffle=False, num_workers=4, persistent_workers=True)
+    moved_test_loader = DataLoader(ASLImages(test_ds, letters, move_transform), batch_size=BATCH_SIZE, shuffle=False, num_workers=4, persistent_workers=True, generator=torch.Generator().manual_seed(1))
 
     model = build_model(len(letters))
-    best_accuracy = train(model, train_loader, val_loader)
-    print(f"The best validation accuracy during the whole training is {best_accuracy}")
+    if TRAIN: 
+        best_accuracy = train(model, train_loader, val_loader)
+        print(f"The best validation accuracy during the whole training is {best_accuracy}")
+
+    #test on unchanged test set
     model.load_state_dict(torch.load("cnn.pt"))
     y_true, y_pred = predict(model, test_loader)
     accuracy = accuracy_score(y_true, y_pred)
@@ -144,6 +157,16 @@ def main():
 
     print(f"The choosen finetuned model's performance on test set:\n accuracy: {accuracy:.4f}, Macro F1: {macro_F1:.4f}\n")
 
+    # convert 0-25 back to letters so the output reads "N predicted as T"
+    print_errors([letters[i] for i in y_true], [letters[i] for i in y_pred])
+
+    #test on moved test set
+    y_true, y_pred = predict(model, moved_test_loader)
+    accuracy = accuracy_score(y_true, y_pred)
+    macro_F1 = f1_score(y_true, y_pred, average="macro")
+    
+    print(f"The choosen finetuned model's performance on randomly moved test set:\n accuracy: {accuracy:.4f}, Macro F1: {macro_F1:.4f}\n")
+    
     # convert 0-25 back to letters so the output reads "N predicted as T"
     print_errors([letters[i] for i in y_true], [letters[i] for i in y_pred])
 
