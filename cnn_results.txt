@@ -1,0 +1,52 @@
+Epoch0: validation accuracy: 0.9961538461538462, time cost:195s
+
+Epoch1: validation accuracy: 0.9995726495726496, time cost:189s
+
+Epoch2: validation accuracy: 0.9991452991452991, time cost:190s
+
+Epoch3: validation accuracy: 0.9989316239316239, time cost:198s
+
+Epoch4: validation accuracy: 0.9963675213675214, time cost:188s
+
+Epoch5: validation accuracy: 0.9997863247863248, time cost:190s
+
+Epoch6: validation accuracy: 0.9993589743589744, time cost:193s
+
+Epoch7: validation accuracy: 1.0, time cost:195s
+
+Epoch8: validation accuracy: 0.9997863247863248, time cost:197s
+
+Epoch9: validation accuracy: 1.0, time cost:196s
+
+The best validation accuracy during the whole training is 1.0
+The choosen finetuned model's performance on test set:
+ accuracy: 0.9996, Macro F1: 0.9996
+
+     A    B    C    D    E    F    G    H    I    J    K    L    M    N    O    P    Q    R    S   T    U    V    W    X    Y    Z
+A  100    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0   0    0    0    0    0    0    0
+B    0  100    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0   0    0    0    0    0    0    0
+C    0    0  100    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0   0    0    0    0    0    0    0
+D    0    0    0  100    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0   0    0    0    0    0    0    0
+E    0    0    0    0  100    0    0    0    0    0    0    0    0    0    0    0    0    0    0   0    0    0    0    0    0    0
+F    0    0    0    0    0  100    0    0    0    0    0    0    0    0    0    0    0    0    0   0    0    0    0    0    0    0
+G    0    0    0    0    0    0  100    0    0    0    0    0    0    0    0    0    0    0    0   0    0    0    0    0    0    0
+H    0    0    0    0    0    0    0  100    0    0    0    0    0    0    0    0    0    0    0   0    0    0    0    0    0    0
+I    0    0    0    0    0    0    0    0  100    0    0    0    0    0    0    0    0    0    0   0    0    0    0    0    0    0
+J    0    0    0    0    0    0    0    0    0  100    0    0    0    0    0    0    0    0    0   0    0    0    0    0    0    0
+K    0    0    0    0    0    0    0    0    0    0  100    0    0    0    0    0    0    0    0   0    0    0    0    0    0    0
+L    0    0    0    0    0    0    0    0    0    0    0  100    0    0    0    0    0    0    0   0    0    0    0    0    0    0
+M    0    0    0    0    0    0    0    0    0    0    0    0  100    0    0    0    0    0    0   0    0    0    0    0    0    0
+N    0    0    0    0    0    0    0    0    0    0    0    0    0  100    0    0    0    0    0   0    0    0    0    0    0    0
+O    0    0    0    0    0    0    0    0    0    0    0    0    0    0  100    0    0    0    0   0    0    0    0    0    0    0
+P    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0  100    0    0    0   0    0    0    0    0    0    0
+Q    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0  100    0    0   0    0    0    0    0    0    0
+R    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0  100    0   0    0    0    0    0    0    0
+S    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0  100   0    0    0    0    0    0    0
+T    0    0    0    0    0    0    0    0    0    0    0    1    0    0    0    0    0    0    0  99    0    0    0    0    0    0
+U    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0   0  100    0    0    0    0    0
+V    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0   0    0  100    0    0    0    0
+W    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0   0    0    0  100    0    0    0
+X    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0   0    0    0    0  100    0    0
+Y    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0   0    0    0    0    0  100    0
+Z    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0    0   0    0    0    0    0    0  100
+  T predicted as L: 1 times

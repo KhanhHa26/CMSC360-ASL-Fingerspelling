@@ -2,11 +2,12 @@ import numpy as np
 import pandas as pd
 from preprocessing import get_datasets, TARGET
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, f1_score, confusion_matrix
+from sklearn.metrics import accuracy_score
 from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import make_pipeline
 import joblib
+from report import print_test_result
 
 # define x0, y0, z0, x1, y1, z1, etc. for hand landmarks, same data points for every image
 NUM_LANDMARKS = 21
@@ -38,29 +39,6 @@ def normalized_features(df):
         columns[f"z{i}"] = (df[f"z{i}"].to_numpy() - wrist_z) / hand_size
 
     return pd.DataFrame(columns)[FEATURE_COLS].to_numpy()
-
-
-def move_hands(df, seed=1):
-    # test data where every hand is moved and scaled a random amount
-    rng = np.random.default_rng(seed)
-    n = len(df)
-    scale = rng.uniform(0.6, 1.4, n)
-    shift = rng.uniform(-0.25, 0.25, (n, 2))
-    shift_x, shift_y = shift[:, 0], shift[:, 1]
-
-    wrist_x = df[f"x{WRIST}"].to_numpy()
-    wrist_y = df[f"y{WRIST}"].to_numpy()
-
-    moved = df.copy()
-    for i in range(NUM_LANDMARKS):
-        x = df[f"x{i}"].to_numpy()
-        y = df[f"y{i}"].to_numpy()
-        # resize around wrist, slide
-        moved[f"x{i}"] = wrist_x + (x - wrist_x) * scale + shift_x
-        moved[f"y{i}"] = wrist_y + (y - wrist_y) * scale + shift_y
-        # modify depth with hand size
-        moved[f"z{i}"] = df[f"z{i}"].to_numpy() * scale
-    return moved
 
 
 default_params_rf = {
@@ -149,44 +127,21 @@ def training_sweep(X_train, y_train, X_val, y_val, candidates, name):
 
 
 def print_result(
-    test_landmarks, features, best_accuracy, best_params, best_model, name
+    test_landmarks, move_landmarks, features, best_accuracy, best_params, best_model, name
 ):
     # report model's result
-    print(
-        f"\nResult for {name}:\nBest Settings:",
-        best_params,
-        "\nValidation Accuracy",
-        round(best_accuracy, 4),
-    )
-    X_test = features(test_landmarks)
-    y_test = test_landmarks[TARGET]
-    y_test_pred = best_model.predict(X_test)
-    test_accuracy = accuracy_score(y_test, y_test_pred)
-    print("Test accuracy:", round(test_accuracy, 4))
-    print("Macro F1:", round(f1_score(y_test, y_test_pred, average="macro"), 4))
-    # confusion matrix
-    labels = sorted(y_test.unique())
-    cm = confusion_matrix(y_test, y_test_pred, labels=labels)
-    print(pd.DataFrame(cm, index=labels, columns=labels).to_string())
-    errors = cm.copy()
-    np.fill_diagonal(errors, 0)
-    error_list = []
-    for i in range(len(labels)):
-        for j in range(len(labels)):
-            if errors[i, j]:
-                error_list.append((errors[i, j], labels[i], labels[j]))
-    # top 2 errors
-    top_errors = sorted(error_list, reverse=True)[:2]
-    for count, true, pred in top_errors:
-        print(f"  {true} predicted as {pred}: {count} times")
+    print(f"\n==== {name} ====")
+    print(f"Best Settings: {best_params}")
+    print(f"Validation Accuracy: {best_accuracy:.4f}")
 
-    # moved-hands score
-    moved = move_hands(test_landmarks)
-    moved_accuracy = accuracy_score(moved[TARGET], best_model.predict(features(moved)))
-    print("Moved-hands test accuracy:", round(moved_accuracy, 4))
+    for test_name, df in [("Original", test_landmarks), ("Moved", move_landmarks)]:
+        X_test = features(df)
+        y_test = df[TARGET]
+        y_test_pred = best_model.predict(X_test)
+        print(f"\n-- {test_name} test set (detected hands only) --")
+        print_test_result(y_test, y_test_pred)
 
-
-def random_forest(train_landmarks, test_landmarks, val_landmarks, features):
+def random_forest(train_landmarks, test_landmarks, move_landmarks, val_landmarks, features):
     # Run sklearn's RandomForestClassifier and find the best settings
     X_train, y_train, X_val, y_val = split_features_labels(
         train_landmarks, val_landmarks, features
@@ -197,6 +152,7 @@ def random_forest(train_landmarks, test_landmarks, val_landmarks, features):
     )
     print_result(
         test_landmarks,
+        move_landmarks,
         features,
         best_accuracy,
         best_params,
@@ -206,7 +162,7 @@ def random_forest(train_landmarks, test_landmarks, val_landmarks, features):
     return best_model, best_accuracy
 
 
-def MLP(train_landmarks, test_landmarks, val_landmarks, features):
+def MLP(train_landmarks, test_landmarks, move_landmarks, val_landmarks, features):
     # Run sklearn's MLPClassifier and find the best settings
     X_train, y_train, X_val, y_val = split_features_labels(
         train_landmarks, val_landmarks, features
@@ -216,7 +172,13 @@ def MLP(train_landmarks, test_landmarks, val_landmarks, features):
         X_train, y_train, X_val, y_val, candidates, "MLP"
     )
     print_result(
-        test_landmarks, features, best_accuracy, best_params, best_model, "MLP"
+        test_landmarks, 
+        move_landmarks,
+        features, 
+        best_accuracy, 
+        best_params, 
+        best_model, 
+        "MLP"
     )
     return best_model, best_accuracy
 
@@ -231,6 +193,15 @@ def position_only_check(train_landmarks, test_landmarks):
     )
     print("Accuracy just from wrist position:", round(accuracy, 4))
 
+def end_to_end(df_all, features, model):
+    detected = df_all[df_all["detected"]]
+    x_test = features(detected)
+    y_pred = model.predict(x_test)
+    correct = (y_pred == detected[TARGET]).sum()
+    detection_rate = len(detected)/len(df_all)
+    classification_accuracy = correct/len(detected)
+    end_to_end_accuracy = correct/len(df_all)
+    return detection_rate, classification_accuracy, end_to_end_accuracy
 
 def main():
     train_ds, val_ds, test_ds = get_datasets()
@@ -241,20 +212,30 @@ def main():
     # retrieve the datasets of landmarks
     landmarks = pd.read_csv("landmarks.csv")
     train_landmarks = landmarks[(landmarks["split"] == "train") & landmarks["detected"]]
+    test_all = landmarks[(landmarks["split"] == "test")]
     test_landmarks = landmarks[(landmarks["split"] == "test") & landmarks["detected"]]
-    val_landmarks = landmarks[
-        (landmarks["split"] == "validation") & landmarks["detected"]
-    ]
+    move_all = pd.read_csv("moved_landmarks.csv")
+    move_landmarks = move_all[move_all["detected"]]
+    val_landmarks = landmarks[(landmarks["split"] == "validation") & landmarks["detected"]]
 
     best = None
+    summary = []
     for label, features in [("raw", raw_features), ("normalized", normalized_features)]:
-        print(f"== {label} landmarks")
+        print(f"\n#### {label} landmarks ####")
         rf_model, rf_accuracy = random_forest(
-            train_landmarks, test_landmarks, val_landmarks, features
+            train_landmarks, test_landmarks, move_landmarks, val_landmarks, features
         )
         mlp_model, mlp_accuracy = MLP(
-            train_landmarks, test_landmarks, val_landmarks, features
+            train_landmarks, test_landmarks, move_landmarks, val_landmarks, features
         )
+
+        for model_name, model in [("Random Forest", rf_model), ("MLP", mlp_model)]:
+            for test_name, df_all in [("original", test_all), ("moved", move_all)]:
+                detection_rate, classification_accuracy, end_to_end_accuracy = end_to_end(df_all, features, model)
+                summary.append({"Model": model_name, "Features": label, "Test Set": test_name, 
+                                "Detection Rate": detection_rate, "Classification Accuracy": classification_accuracy,
+                                 "End to End Accuracy": end_to_end_accuracy })
+
         if label == "normalized":
             if rf_accuracy > mlp_accuracy:
                 best = (rf_accuracy, "Random Forest", rf_model)
@@ -271,6 +252,9 @@ def main():
     print(
         f"Saved {name} (normalized landmarks, validation accuracy {accuracy:.4f}) to model.joblib"
     )
+
+    print("\n==== Summary ====")
+    print(pd.DataFrame(summary).to_string(index=False, float_format="%.4f"))
 
 
 if __name__ == "__main__":
