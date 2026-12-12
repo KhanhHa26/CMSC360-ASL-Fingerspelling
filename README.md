@@ -69,3 +69,11 @@ python3 preprocessing.py
 ```bash
 python3 main.py
 ```
+
+# Testing Demo Locally
+
+```bash
+uvicorn app:app --reload
+```
+
+Then visit [http://localhost:8000](http://localhost:8000)
